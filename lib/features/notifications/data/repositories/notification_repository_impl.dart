@@ -45,8 +45,8 @@ class NotificationRepositoryImpl implements NotificationRepository {
   }
 
   @override
-  Future<void> update(AppNotification notification) async {
-    await _serial(() async {
+  Future<bool> update(AppNotification notification) async {
+    final outcomeChanged = await _serial(() async {
       final driverId = notification.driverId;
       await _ensureSeeded(driverId);
       final current = await _local.read(driverId);
@@ -58,7 +58,7 @@ class NotificationRepositoryImpl implements NotificationRepository {
           ...current,
           notification.copyWith(read: false),
         ]);
-        return;
+        return true;
       }
       final existing = current[index];
       final next = [...current];
@@ -76,8 +76,10 @@ class NotificationRepositoryImpl implements NotificationRepository {
         counterpartyName: notification.counterpartyName,
       );
       await _local.write(driverId, next);
+      return existing.type != notification.type;
     });
     _notify(notification.driverId);
+    return outcomeChanged;
   }
 
   @override

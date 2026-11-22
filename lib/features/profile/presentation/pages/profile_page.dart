@@ -26,6 +26,10 @@ import '../../../home/presentation/bloc/home_bloc.dart';
 import '../../../home/presentation/finance_visibility_cubit.dart';
 import '../../../home/presentation/bloc/home_event.dart';
 import '../../../home/presentation/bloc/home_state.dart';
+import '../../../history/domain/repositories/history_repository.dart';
+import '../../../notifications/debug/debug_history_notification.dart';
+import '../../../notifications/domain/local_notification_publisher.dart';
+import '../../../notifications/domain/repositories/notification_repository.dart';
 import '../language_sheet.dart';
 import '../logout_dialog.dart';
 
@@ -142,6 +146,39 @@ void _showOfflineActionNotice(BuildContext context) {
   );
 }
 
+Future<void> _sendDebugNotification(
+  BuildContext context,
+  String driverId,
+) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final notifications = context.read<NotificationRepository>();
+  final history = context.read<HistoryRepository>();
+  final publisher = context.read<LocalNotificationPublisher>();
+  try {
+    await DebugHistoryNotification.send(
+      notifications: notifications,
+      history: history,
+      publisher: publisher,
+      driverId: driverId,
+      createdAt: DateTime.now(),
+    );
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('debug-notification-sent'),
+        content: Text(l10n.debugNotificationSent),
+      ),
+    );
+  } catch (_) {
+    messenger.showSnackBar(
+      SnackBar(
+        key: const Key('debug-notification-failed'),
+        content: Text(l10n.debugNotificationFailed),
+      ),
+    );
+  }
+}
+
 class _ProfileFailure extends StatelessWidget {
   const _ProfileFailure();
 
@@ -248,141 +285,148 @@ class _ProfileBody extends StatelessWidget {
               bottom: 32 + MediaQuery.paddingOf(context).bottom,
             ),
             children: [
-            _Header(
-              title: l10n.navProfile,
-              initials: driver.initials(locale),
-              name: driver.displayName(locale),
-              driverId: driver.id,
-              vault: l10n.driversVault,
-              balance: balance,
-              balanceIsStatus: amount == null,
-              balanceConcealed: amount != null && !balanceVisible,
-              balanceLoading: financeLoading,
-            ),
-            _SectionLabel(l10n.profileQuickAccess),
-            _MenuGroup(
-              groupKey: const Key('profile-quick-access'),
-              children: [
-                _MenuRow(
-                  rowKey: const Key('profile-my-balance'),
-                  icon: Icons.account_balance_wallet_outlined,
-                  title: l10n.myBalance,
-                  onTap: onOpenHome,
-                  trailing: financeLoading
-                      ? const FleetValueSkeleton(
-                          key: Key('profile-menu-balance-loading'),
-                        )
-                      : shownAmount == null
-                      ? null
-                      : _Swap(
-                          value: shownAmount,
-                          child: ExcludeSemantics(
-                            excluding: !balanceVisible,
-                            child: Text(
-                              shownAmount,
-                              key: const Key('profile-balance-amount'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: _valueStyle(palette),
+              _Header(
+                title: l10n.navProfile,
+                initials: driver.initials(locale),
+                name: driver.displayName(locale),
+                driverId: driver.id,
+                vault: l10n.driversVault,
+                balance: balance,
+                balanceIsStatus: amount == null,
+                balanceConcealed: amount != null && !balanceVisible,
+                balanceLoading: financeLoading,
+              ),
+              _SectionLabel(l10n.profileQuickAccess),
+              _MenuGroup(
+                groupKey: const Key('profile-quick-access'),
+                children: [
+                  _MenuRow(
+                    rowKey: const Key('profile-my-balance'),
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: l10n.myBalance,
+                    onTap: onOpenHome,
+                    trailing: financeLoading
+                        ? const FleetValueSkeleton(
+                            key: Key('profile-menu-balance-loading'),
+                          )
+                        : shownAmount == null
+                        ? null
+                        : _Swap(
+                            value: shownAmount,
+                            child: ExcludeSemantics(
+                              excluding: !balanceVisible,
+                              child: Text(
+                                shownAmount,
+                                key: const Key('profile-balance-amount'),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: _valueStyle(palette),
+                              ),
                             ),
                           ),
-                        ),
-                ),
-                _MenuRow(
-                  rowKey: const Key('profile-pending'),
-                  icon: Icons.fact_check_outlined,
-                  title: l10n.pendingApprovals,
-                  onTap: onOpenApprovals,
-                  trailing: offline ? null : const _PendingCount(),
-                ),
-                _MenuRow(
-                  rowKey: const Key('profile-history'),
-                  icon: Icons.history_rounded,
-                  title: l10n.transactionHistory,
-                  onTap: onOpenHistory,
-                ),
-              ],
-            ),
-            _SectionLabel(l10n.profileSettings),
-            _MenuGroup(
-              groupKey: const Key('profile-settings'),
-              children: [
-                _MenuRow(
-                  rowKey: const Key('profile-language'),
-                  icon: Icons.language_rounded,
-                  title: l10n.language,
-                  onTap: () => showLanguageSheet(context),
-                  trailing: _Swap(
-                    value: language,
-                    child: Text(
-                      language,
-                      key: const Key('profile-language-value'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: _valueStyle(palette),
+                  ),
+                  _MenuRow(
+                    rowKey: const Key('profile-pending'),
+                    icon: Icons.fact_check_outlined,
+                    title: l10n.pendingApprovals,
+                    onTap: onOpenApprovals,
+                    trailing: offline ? null : const _PendingCount(),
+                  ),
+                  _MenuRow(
+                    rowKey: const Key('profile-history'),
+                    icon: Icons.history_rounded,
+                    title: l10n.transactionHistory,
+                    onTap: onOpenHistory,
+                  ),
+                ],
+              ),
+              _SectionLabel(l10n.profileSettings),
+              _MenuGroup(
+                groupKey: const Key('profile-settings'),
+                children: [
+                  _MenuRow(
+                    rowKey: const Key('profile-language'),
+                    icon: Icons.language_rounded,
+                    title: l10n.language,
+                    onTap: () => showLanguageSheet(context),
+                    trailing: _Swap(
+                      value: language,
+                      child: Text(
+                        language,
+                        key: const Key('profile-language-value'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: _valueStyle(palette),
+                      ),
                     ),
                   ),
-                ),
-                // Like SwitchListTile: the whole row toggles, the merged node
-                // announces the label with the switch state, and focus stops
-                // once on the row.
-                BlocBuilder<ThemeBloc, ThemePreferenceState>(
-                  builder: (context, themeState) {
-                    final dark = themeState.mode == ThemeMode.dark;
-                    void select(bool value) {
-                      if (value == dark) return;
-                      HapticsHelper.selection();
-                      context.read<ThemeBloc>().add(
-                        ThemeModeSelected(
-                          value ? ThemeMode.dark : ThemeMode.light,
-                        ),
-                      );
-                    }
+                  // Like SwitchListTile: the whole row toggles, the merged node
+                  // announces the label with the switch state, and focus stops
+                  // once on the row.
+                  BlocBuilder<ThemeBloc, ThemePreferenceState>(
+                    builder: (context, themeState) {
+                      final dark = themeState.mode == ThemeMode.dark;
+                      void select(bool value) {
+                        if (value == dark) return;
+                        HapticsHelper.selection();
+                        context.read<ThemeBloc>().add(
+                          ThemeModeSelected(
+                            value ? ThemeMode.dark : ThemeMode.light,
+                          ),
+                        );
+                      }
 
-                    return MergeSemantics(
-                      child: _MenuRow(
-                        rowKey: const Key('profile-dark-mode'),
-                        icon: Icons.dark_mode_outlined,
-                        title: l10n.darkMode,
-                        showChevron: false,
-                        onTap: () => select(!dark),
-                        trailing: ExcludeFocus(
-                          child: Switch(
-                            key: const Key('profile-dark-mode-switch'),
-                            value: dark,
-                            activeTrackColor: palette.action,
-                            activeThumbColor: palette.onAction,
-                            inactiveTrackColor: palette.field,
-                            inactiveThumbColor: palette.fieldBorder,
-                            trackOutlineColor: WidgetStateProperty.resolveWith(
-                              (states) => states.contains(WidgetState.selected)
-                                  ? palette.action
-                                  : palette.fieldBorder,
+                      return MergeSemantics(
+                        child: _MenuRow(
+                          rowKey: const Key('profile-dark-mode'),
+                          icon: Icons.dark_mode_outlined,
+                          title: l10n.darkMode,
+                          showChevron: false,
+                          onTap: () => select(!dark),
+                          trailing: ExcludeFocus(
+                            child: Switch(
+                              key: const Key('profile-dark-mode-switch'),
+                              value: dark,
+                              activeTrackColor: palette.action,
+                              activeThumbColor: palette.onAction,
+                              inactiveTrackColor: palette.field,
+                              inactiveThumbColor: palette.fieldBorder,
+                              trackOutlineColor:
+                                  WidgetStateProperty.resolveWith(
+                                    (states) =>
+                                        states.contains(WidgetState.selected)
+                                        ? palette.action
+                                        : palette.fieldBorder,
+                                  ),
+                              onChanged: select,
                             ),
-                            onChanged: select,
                           ),
                         ),
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-            _SectionLabel(l10n.profileAccount),
-            _MenuGroup(
-              groupKey: const Key('profile-account'),
-              children: [
-                _MenuRow(
-                  rowKey: const Key('profile-logout'),
-                  icon: Icons.logout_rounded,
-                  title: l10n.logout,
-                  destructive: true,
-                  showChevron: false,
-                  onTap: () => showLogoutDialog(context),
-                ),
-              ],
-            ),
-          ],
+                      );
+                    },
+                  ),
+                  if (DebugHistoryNotification.showTestNotification)
+                    DebugSendTestNotificationRow(
+                      onPressed: () =>
+                          unawaited(_sendDebugNotification(context, driver.id)),
+                    ),
+                ],
+              ),
+              _SectionLabel(l10n.profileAccount),
+              _MenuGroup(
+                groupKey: const Key('profile-account'),
+                children: [
+                  _MenuRow(
+                    rowKey: const Key('profile-logout'),
+                    icon: Icons.logout_rounded,
+                    title: l10n.logout,
+                    destructive: true,
+                    showChevron: false,
+                    onTap: () => showLogoutDialog(context),
+                  ),
+                ],
+              ),
+            ],
           ),
         );
       },

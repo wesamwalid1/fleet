@@ -384,7 +384,7 @@ class _FailingNotifications implements NotificationRepository {
   Future<bool> add(AppNotification notification) => _inner.add(notification);
 
   @override
-  Future<void> update(AppNotification notification) =>
+  Future<bool> update(AppNotification notification) =>
       _inner.update(notification);
 
   @override

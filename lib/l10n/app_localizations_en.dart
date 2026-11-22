@@ -1239,6 +1239,34 @@ class AppLocalizationsEn extends AppLocalizations {
       'This item is no longer available.';
 
   @override
+  String get notificationPermissionTitle => 'Allow notifications.';
+
+  @override
+  String get notificationPermissionBody =>
+      'Fleet can notify you when a cash request, withdrawal, or transfer is approved or rejected.';
+
+  @override
+  String get notificationPermissionContinue => 'Continue';
+
+  @override
+  String get notificationPermissionNotNow => 'Not now';
+
+  @override
+  String get debugSendTestNotification => 'Send test notification';
+
+  @override
+  String get debugNotificationSent => 'Test notification sent.';
+
+  @override
+  String get debugNotificationFailed => 'Couldn\'t send the test notification.';
+
+  @override
+  String get debugNotificationTitle => 'Test notification';
+
+  @override
+  String get debugNotificationBody => 'Tap to open this record in History.';
+
+  @override
   String get offlineBannerTitle => 'You\'re offline';
 
   @override

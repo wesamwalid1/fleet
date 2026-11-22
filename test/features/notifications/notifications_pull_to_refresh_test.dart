@@ -19,58 +19,62 @@ import '../../support/fake_connectivity.dart';
 import '../../support/paint_frame.dart';
 
 void main() {
-  test('NotificationsStarted still shows loading while items are empty',
-      () async {
-    final gate = Completer<List<AppNotification>>();
-    final repo = _GatedNotifications(onLoad: () => gate.future);
-    final bloc = NotificationsBloc(
-      driverId: MockCashLedger.senderId,
-      repository: repo,
-    );
-    addTearDown(bloc.close);
+  test(
+    'NotificationsStarted still shows loading while items are empty',
+    () async {
+      final gate = Completer<List<AppNotification>>();
+      final repo = _GatedNotifications(onLoad: () => gate.future);
+      final bloc = NotificationsBloc(
+        driverId: MockCashLedger.senderId,
+        repository: repo,
+      );
+      addTearDown(bloc.close);
 
-    expect(bloc.state.loading, isTrue);
-    expect(bloc.state.items, isEmpty);
+      expect(bloc.state.loading, isTrue);
+      expect(bloc.state.items, isEmpty);
 
-    bloc.add(const NotificationsStarted());
-    await paintFrame();
-    expect(bloc.state.loading, isTrue);
-    expect(bloc.state.items, isEmpty);
-    expect(repo.calls, 1);
+      bloc.add(const NotificationsStarted());
+      await paintFrame();
+      expect(bloc.state.loading, isTrue);
+      expect(bloc.state.items, isEmpty);
+      expect(repo.calls, 1);
 
-    gate.complete([_item('n-1')]);
-    await bloc.stream.firstWhere((state) => !state.loading);
-    expect(bloc.state.items, hasLength(1));
-  });
+      gate.complete([_item('n-1')]);
+      await bloc.stream.firstWhere((state) => !state.loading);
+      expect(bloc.state.items, hasLength(1));
+    },
+  );
 
-  test('NotificationsRefreshed keeps empty items while loading is painted',
-      () async {
-    final gate = Completer<List<AppNotification>>();
-    final repo = _GatedNotifications(
-      initial: const [],
-      onRefresh: () => gate.future,
-    );
-    final bloc = NotificationsBloc(
-      driverId: MockCashLedger.senderId,
-      repository: repo,
-    );
-    addTearDown(bloc.close);
+  test(
+    'NotificationsRefreshed keeps empty items while loading is painted',
+    () async {
+      final gate = Completer<List<AppNotification>>();
+      final repo = _GatedNotifications(
+        initial: const [],
+        onRefresh: () => gate.future,
+      );
+      final bloc = NotificationsBloc(
+        driverId: MockCashLedger.senderId,
+        repository: repo,
+      );
+      addTearDown(bloc.close);
 
-    bloc.add(const NotificationsStarted());
-    await withFrames(bloc.stream.firstWhere((state) => !state.loading));
-    expect(bloc.state.items, isEmpty);
-    expect(bloc.state.loading, isFalse);
+      bloc.add(const NotificationsStarted());
+      await withFrames(bloc.stream.firstWhere((state) => !state.loading));
+      expect(bloc.state.items, isEmpty);
+      expect(bloc.state.loading, isFalse);
 
-    bloc.add(const NotificationsRefreshed());
-    await paintFrame();
-    expect(bloc.state.loading, isTrue);
-    expect(bloc.state.items, isEmpty);
-    expect(repo.calls, 2);
+      bloc.add(const NotificationsRefreshed());
+      await paintFrame();
+      expect(bloc.state.loading, isTrue);
+      expect(bloc.state.items, isEmpty);
+      expect(repo.calls, 2);
 
-    gate.complete(const []);
-    await Future<void>.delayed(Duration.zero);
-    expect(bloc.state.loading, isFalse);
-  });
+      gate.complete(const []);
+      await Future<void>.delayed(Duration.zero);
+      expect(bloc.state.loading, isFalse);
+    },
+  );
 
   testWidgets('pull awaits refresh completion and keeps tiles visible', (
     tester,
@@ -125,7 +129,10 @@ void main() {
 
     expect(find.byType(RefreshProgressIndicator), findsNothing);
     expect(find.byKey(const Key('notification-n-keep')), findsOneWidget);
-    expect(find.byKey(const Key('notifications-refresh-failed')), findsOneWidget);
+    expect(
+      find.byKey(const Key('notifications-refresh-failed')),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('notifications-error')), findsNothing);
   });
 
@@ -214,7 +221,9 @@ void main() {
     expect(find.byKey(const Key('notifications-search')), findsOneWidget);
   });
 
-  testWidgets('tap still opens a notification after PTR wiring', (tester) async {
+  testWidgets('tap still opens a notification after PTR wiring', (
+    tester,
+  ) async {
     final opened = <String>[];
     await _pumpPage(
       tester,
@@ -467,7 +476,7 @@ class _GatedNotifications implements NotificationRepository {
   Future<bool> add(AppNotification notification) async => false;
 
   @override
-  Future<void> update(AppNotification notification) async {}
+  Future<bool> update(AppNotification notification) async => false;
 
   @override
   Future<void> markRead({required String driverId, required String id}) async {}

@@ -21,6 +21,9 @@ import '../../features/notifications/domain/repositories/notification_repository
 import '../../features/notifications/domain/usecases/mark_notification_read.dart';
 import '../../features/notifications/domain/usecases/resolve_notification_destination.dart';
 import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
+import '../../features/notifications/presentation/notification_permission_session.dart';
+import '../../features/notifications/presentation/notification_tap_intents.dart';
+import '../../features/notifications/presentation/notification_tap_opening.dart';
 import '../../features/notifications/presentation/bloc/notifications_event.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
@@ -40,7 +43,16 @@ class PortalShell extends StatefulWidget {
   /// Clock for the Home pull's minimum loading window. Defaults to wall time.
   final DateTime Function()? loadingNow;
 
-  const PortalShell({super.key, required this.now, this.loadingNow});
+  /// The signed-in driver. System-notification taps are opened only when the
+  /// Inbox row belongs to this driver.
+  final String driverId;
+
+  const PortalShell({
+    super.key,
+    required this.now,
+    required this.driverId,
+    this.loadingNow,
+  });
 
   @override
   State<PortalShell> createState() => _PortalShellState();
@@ -76,13 +88,96 @@ class _PortalShellState extends State<PortalShell> {
   /// True after a confirmed offline/unreachable period; cleared on refresh.
   bool _needsReconnectRefresh = false;
 
+  NotificationTapIntents? _taps;
+  NotificationPermissionPromptSession? _permissionSession;
+  var _tapScheduled = false;
+  var _drainingTap = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _taps = _readTaps();
+    _permissionSession = NotificationPermissionAnchor.maybeOf(context);
+    _taps?.addListener(_onTap);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _onTap();
+    });
+  }
+
+  NotificationTapIntents? _readTaps() {
+    try {
+      return context.read<NotificationTapIntents>();
+    } catch (_) {
+      return null;
+    }
+  }
+
   @override
   void dispose() {
+    _taps?.removeListener(_onTap);
     for (final scroller in _tabScrolls) {
       scroller.dispose();
     }
     _controller.dispose();
     super.dispose();
+  }
+
+  void _onTap() {
+    if (_taps == null || _tapScheduled) return;
+    _tapScheduled = true;
+    scheduleMicrotask(() {
+      _tapScheduled = false;
+      if (!mounted) return;
+      unawaited(_drainTap());
+    });
+  }
+
+  Future<void> _drainTap() async {
+    final taps = _taps;
+    if (taps == null || _drainingTap) return;
+    final claim = taps.claim();
+    if (claim == null) return;
+    _drainingTap = true;
+    try {
+      await _handleTap(claim.id, claim.generation);
+    } finally {
+      _drainingTap = false;
+      if (mounted && taps.pending != null) _onTap();
+    }
+  }
+
+  Future<void> _handleTap(String id, int generation) async {
+    final taps = _taps;
+    if (taps == null) return;
+    bool current() => mounted && taps.generation == generation;
+    try {
+      final opening = await prepareNotificationTap(
+        repository: context.read<NotificationRepository>(),
+        signedInDriverId: widget.driverId,
+        notificationId: id,
+      );
+      if (!current()) {
+        if (taps.generation == generation) taps.abandon(id, generation);
+        return;
+      }
+      if (opening.outcome != NotificationTapOutcome.ready ||
+          opening.notification == null) {
+        taps.abandon(id, generation);
+        return;
+      }
+      final opened = await _openLoadedNotification(
+        opening.notification!,
+        stillCurrent: current,
+      );
+      if (!current() || !opened) {
+        if (taps.generation == generation) taps.abandon(id, generation);
+        return;
+      }
+      taps.complete(id, generation);
+    } catch (_) {
+      debugPrint('notification tap failed for $id');
+      if (taps.generation == generation) taps.abandon(id, generation);
+    }
   }
 
   void _select(int index) {
@@ -114,6 +209,7 @@ class _PortalShellState extends State<PortalShell> {
   }
 
   void _onPageChanged(int index) {
+    if (index == 0) _permissionSession?.noteHomeVisible();
     if (!mounted || index == _index) return;
     setState(() => _index = index);
   }
@@ -143,8 +239,17 @@ class _PortalShellState extends State<PortalShell> {
 
   /// Persists the read state first, then leads to the notification's record.
   /// Reading never changes the underlying transaction or approval.
-  Future<void> _openNotification(AppNotification notification) async {
-    if (_openingNotification) return;
+  Future<void> _openNotification(AppNotification notification) {
+    return _openLoadedNotification(notification);
+  }
+
+  /// Returns whether the shell navigated. A second open while one is in
+  /// progress is ignored.
+  Future<bool> _openLoadedNotification(
+    AppNotification notification, {
+    bool Function()? stillCurrent,
+  }) async {
+    if (_openingNotification) return false;
     _openingNotification = true;
     try {
       final notifications = context.read<NotificationRepository>();
@@ -163,7 +268,8 @@ class _PortalShellState extends State<PortalShell> {
         id: notification.id,
       );
       final destination = await resolve(notification);
-      if (!mounted) return;
+      if (!mounted) return false;
+      if (stillCurrent != null && !stillCurrent()) return false;
       // Back to this shell, not to the navigator's first route: routes below
       // the shell are outside the signed-in session.
       navigator.popUntil((route) => route == shellRoute || route.isFirst);
@@ -172,7 +278,7 @@ class _PortalShellState extends State<PortalShell> {
         case OpenApprovalRequest(:final item):
           _select(1);
           await WidgetsBinding.instance.endOfFrame;
-          if (!mounted) return;
+          if (!mounted) return false;
           unawaited(openApprovalRequest(context, item));
         case ShowHistoryEntry(:final entryId, :final alreadyHandled):
           history.add(HistoryEntryHighlighted(entryId));
@@ -184,6 +290,8 @@ class _PortalShellState extends State<PortalShell> {
           _select(tab == NotificationTab.approvals ? 1 : 2);
           _notice(messenger, l10n.notificationTargetUnavailable);
       }
+      _permissionSession?.noteDestinationOpened();
+      return true;
     } finally {
       _openingNotification = false;
     }

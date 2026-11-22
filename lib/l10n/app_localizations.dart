@@ -2264,6 +2264,60 @@ abstract class AppLocalizations {
   /// **'This item is no longer available.'**
   String get notificationTargetUnavailable;
 
+  /// No description provided for @notificationPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications.'**
+  String get notificationPermissionTitle;
+
+  /// No description provided for @notificationPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Fleet can notify you when a cash request, withdrawal, or transfer is approved or rejected.'**
+  String get notificationPermissionBody;
+
+  /// No description provided for @notificationPermissionContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get notificationPermissionContinue;
+
+  /// No description provided for @notificationPermissionNotNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Not now'**
+  String get notificationPermissionNotNow;
+
+  /// No description provided for @debugSendTestNotification.
+  ///
+  /// In en, this message translates to:
+  /// **'Send test notification'**
+  String get debugSendTestNotification;
+
+  /// No description provided for @debugNotificationSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification sent.'**
+  String get debugNotificationSent;
+
+  /// No description provided for @debugNotificationFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t send the test notification.'**
+  String get debugNotificationFailed;
+
+  /// No description provided for @debugNotificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notification'**
+  String get debugNotificationTitle;
+
+  /// No description provided for @debugNotificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to open this record in History.'**
+  String get debugNotificationBody;
+
   /// No description provided for @offlineBannerTitle.
   ///
   /// In en, this message translates to:

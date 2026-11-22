@@ -6,6 +6,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../history/presentation/history_format.dart';
 import '../../home/presentation/amount_format.dart';
+import '../debug/debug_history_notification.dart';
 import '../domain/entities/app_notification.dart';
 
 String notificationTitle(
@@ -13,6 +14,9 @@ String notificationTitle(
   AppNotification n,
   String locale,
 ) {
+  if (n.id == DebugHistoryNotification.id) {
+    return l10n.debugNotificationTitle;
+  }
   final name = n.counterpartyName.tr(l10n);
   return switch (n.type) {
     NotificationType.vaultReceiptPending => l10n.notificationVaultPendingTitle,
@@ -50,6 +54,9 @@ String notificationBody(
   AppNotification n,
   String locale,
 ) {
+  if (n.id == DebugHistoryNotification.id) {
+    return l10n.debugNotificationBody;
+  }
   final amount = _amount(l10n, n, locale);
   return switch (n.type) {
     NotificationType.transferSent => l10n.notificationTransferSentBody(

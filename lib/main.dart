@@ -25,6 +25,9 @@ import 'package:driver_portal_app/features/auth/domain/repositories/auth_reposit
 import 'package:driver_portal_app/features/auth/domain/usecases/login_use_case.dart';
 import 'package:driver_portal_app/features/auth/domain/usecases/logout_use_case.dart';
 import 'package:driver_portal_app/features/auth/domain/usecases/restore_session_use_case.dart';
+import 'package:driver_portal_app/features/notifications/domain/local_notification_publisher.dart';
+import 'package:driver_portal_app/features/notifications/presentation/app_notification_publisher.dart';
+import 'package:driver_portal_app/features/notifications/presentation/notification_tap_intents.dart';
 import 'package:driver_portal_app/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -90,41 +93,43 @@ class DriverPortalApp extends StatelessWidget {
             create: (_) => networkMonitor ?? ConnectivityPlusMonitor(),
             child: RepositoryProvider<InternetReachability>(
               create: (_) => internetReachability ?? HttpInternetReachability(),
-              child: Builder(
-                builder: (context) {
-                  return MultiBlocProvider(
-                    providers: [
-                      BlocProvider(
-                        create: (context) =>
-                            LocaleBloc(context.read<LocaleRepository>())
-                              ..add(const LocaleStarted()),
-                      ),
-                      BlocProvider(
-                        create: (context) =>
-                            ThemeBloc(context.read<ThemeRepository>())
-                              ..add(const ThemeStarted()),
-                      ),
-                      BlocProvider(
-                        create: (context) => ConnectivityBloc(
-                          monitor: context.read<NetworkInterfaceMonitor>(),
-                          reachability: context.read<InternetReachability>(),
-                        )..add(const ConnectivityStarted()),
-                      ),
-                    ],
-                    child: RepositoryProvider<LoginUseCase>(
-                      create: (_) =>
-                          LoginUseCase(context.read<AuthRepository>()),
-                      child: RepositoryProvider<LogoutUseCase>(
+              child: _AppNotificationPublisher(
+                child: Builder(
+                  builder: (context) {
+                    return MultiBlocProvider(
+                      providers: [
+                        BlocProvider(
+                          create: (context) =>
+                              LocaleBloc(context.read<LocaleRepository>())
+                                ..add(const LocaleStarted()),
+                        ),
+                        BlocProvider(
+                          create: (context) =>
+                              ThemeBloc(context.read<ThemeRepository>())
+                                ..add(const ThemeStarted()),
+                        ),
+                        BlocProvider(
+                          create: (context) => ConnectivityBloc(
+                            monitor: context.read<NetworkInterfaceMonitor>(),
+                            reachability: context.read<InternetReachability>(),
+                          )..add(const ConnectivityStarted()),
+                        ),
+                      ],
+                      child: RepositoryProvider<LoginUseCase>(
                         create: (_) =>
-                            LogoutUseCase(context.read<AuthRepository>()),
-                        child: _DriverMaterialApp(
-                          locale: locale,
-                          initialRoute: initialRoute,
+                            LoginUseCase(context.read<AuthRepository>()),
+                        child: RepositoryProvider<LogoutUseCase>(
+                          create: (_) =>
+                              LogoutUseCase(context.read<AuthRepository>()),
+                          child: _DriverMaterialApp(
+                            locale: locale,
+                            initialRoute: initialRoute,
+                          ),
                         ),
                       ),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
           ),
@@ -147,6 +152,7 @@ class _DriverMaterialApp extends StatelessWidget {
         return BlocBuilder<ThemeBloc, ThemePreferenceState>(
           builder: (context, themeState) {
             return MaterialApp(
+              navigatorKey: _RootNavigator.of(context),
               debugShowCheckedModeBanner: false,
               title: 'Fleet',
               locale: localeState.locale ?? locale,
@@ -174,5 +180,65 @@ class _DriverMaterialApp extends StatelessWidget {
         );
       },
     );
+  }
+}
+
+/// Creates the tray publisher once and keeps the navigator key used to read
+/// the app locale when a notification is posted.
+class _AppNotificationPublisher extends StatefulWidget {
+  final Widget child;
+
+  const _AppNotificationPublisher({required this.child});
+
+  @override
+  State<_AppNotificationPublisher> createState() =>
+      _AppNotificationPublisherState();
+}
+
+class _AppNotificationPublisherState extends State<_AppNotificationPublisher> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  late final AppNotificationServices _services;
+
+  @override
+  void initState() {
+    super.initState();
+    _services = createAppNotificationServices(localeOf: _localeOf);
+  }
+
+  Locale _localeOf() {
+    final current = _navigatorKey.currentContext;
+    if (current != null) return Localizations.localeOf(current);
+    return WidgetsBinding.instance.platformDispatcher.locale;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _RootNavigator(
+      navigatorKey: _navigatorKey,
+      child: RepositoryProvider<LocalNotificationPublisher>.value(
+        value: _services.publisher,
+        child: RepositoryProvider<NotificationTapIntents>.value(
+          value: _services.taps,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+class _RootNavigator extends InheritedWidget {
+  final GlobalKey<NavigatorState> navigatorKey;
+
+  const _RootNavigator({required this.navigatorKey, required super.child});
+
+  static GlobalKey<NavigatorState> of(BuildContext context) {
+    final scope = context.dependOnInheritedWidgetOfExactType<_RootNavigator>();
+    assert(scope != null, 'Root navigator is missing');
+    return scope!.navigatorKey;
+  }
+
+  @override
+  bool updateShouldNotify(_RootNavigator oldWidget) {
+    return navigatorKey != oldWidget.navigatorKey;
   }
 }

@@ -12,7 +12,10 @@ abstract class NotificationRepository {
 
   /// Replaces the notification with the same [AppNotification.dedupKey], or
   /// adds it when none exists. Always marks the stored row unread.
-  Future<void> update(AppNotification notification);
+  ///
+  /// Returns whether the outcome is new: the row was inserted, or its type
+  /// changed. Rewriting the same type still saves the row and returns false.
+  Future<bool> update(AppNotification notification);
 
   Future<void> markRead({required String driverId, required String id});
 

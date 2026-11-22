@@ -40,8 +40,13 @@ import '../../features/home/presentation/bloc/home_event.dart';
 import '../../features/notifications/data/datasources/mock_notification_seed.dart';
 import '../../features/notifications/data/datasources/notification_local_data_source.dart';
 import '../../features/notifications/data/ledger_notification_bridge.dart';
+import '../../features/notifications/data/noop_local_notification_publisher.dart';
 import '../../features/notifications/data/repositories/notification_repository_impl.dart';
+import '../../features/notifications/domain/local_notification_publisher.dart';
 import '../../features/notifications/domain/repositories/notification_repository.dart';
+import '../../features/notifications/presentation/notification_permission_prompt.dart';
+import '../../features/notifications/presentation/notification_permission_session.dart';
+import '../../features/notifications/presentation/notification_session.dart';
 import '../../features/notifications/presentation/bloc/notifications_bloc.dart';
 import '../../features/notifications/presentation/bloc/notifications_event.dart';
 import '../connectivity/data/always_online_connectivity.dart';
@@ -68,6 +73,14 @@ class HomeScope extends StatelessWidget {
   final void Function(MockCashLedger ledger)? configureLedger;
   final NotificationRepository? notificationRepository;
 
+  /// Tray publisher for this session. Tests pass a fake. Production reads the
+  /// publisher created with the app, or a no-op when that provider is absent.
+  final LocalNotificationPublisher? notificationPublisher;
+
+  /// Android SDK reported to the notification explanation. Tests pass 33.
+  /// Production reads the device.
+  final int Function()? notificationSdkInt;
+
   /// Temporary test aid, honored in debug builds only: when this signed-in
   /// session starts, the demo notifications are put back to unread.
   final bool resetDemoNotifications;
@@ -88,6 +101,8 @@ class HomeScope extends StatelessWidget {
     this.seedApprovals = true,
     this.configureLedger,
     this.notificationRepository,
+    this.notificationPublisher,
+    this.notificationSdkInt,
     this.resetDemoNotifications = false,
     this.mockNetworkDelay,
   });
@@ -131,17 +146,11 @@ class HomeScope extends StatelessWidget {
               child: RepositoryProvider<ApprovalRepository>(
                 create: (_) =>
                     approvalRepository ??
-                    ApprovalRepositoryImpl(
-                      ledger,
-                      networkDelay: networkDelay,
-                    ),
+                    ApprovalRepositoryImpl(ledger, networkDelay: networkDelay),
                 child: RepositoryProvider<HistoryRepository>(
                   create: (_) =>
                       historyRepository ??
-                      HistoryRepositoryImpl(
-                        ledger,
-                        networkDelay: networkDelay,
-                      ),
+                      HistoryRepositoryImpl(ledger, networkDelay: networkDelay),
                   child: RepositoryProvider<NotificationRepository>(
                     create: (_) =>
                         notificationRepository ??
@@ -170,6 +179,7 @@ class HomeScope extends StatelessWidget {
                           final history = context.read<HistoryRepository>();
                           final notifications = context
                               .read<NotificationRepository>();
+                          final publisher = _publisherFrom(context);
                           return MultiBlocProvider(
                             providers: [
                               BlocProvider(
@@ -222,10 +232,21 @@ class HomeScope extends StatelessWidget {
                             ],
                             child: _DevNotificationReset(
                               enabled: kDebugMode && resetDemoNotifications,
-                              child: _EnsureAppLevelBlocs(
-                                child: PortalShell(
-                                  now: now ?? DateTime.now,
-                                  loadingNow: loadingNow,
+                              child: NotificationSession(
+                                driverId: MockCashLedger.senderId,
+                                publisher: publisher,
+                                child: _EnsureAppLevelBlocs(
+                                  child: NotificationPermissionAnchor(
+                                    child: NotificationPermissionPromptHost(
+                                      publisher: publisher,
+                                      sdkInt: notificationSdkInt,
+                                      child: PortalShell(
+                                        now: now ?? DateTime.now,
+                                        loadingNow: loadingNow,
+                                        driverId: MockCashLedger.senderId,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -241,6 +262,16 @@ class HomeScope extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  LocalNotificationPublisher _publisherFrom(BuildContext context) {
+    final override = notificationPublisher;
+    if (override != null) return override;
+    try {
+      return context.read<LocalNotificationPublisher>();
+    } catch (_) {
+      return const NoopLocalNotificationPublisher();
+    }
   }
 }
 

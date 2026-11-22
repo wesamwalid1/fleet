@@ -7,6 +7,8 @@ import '../../../core/theme/app_surfaces.dart';
 import '../../../core/theme/app_text_styles.dart';
 import '../../../l10n/app_localizations.dart';
 import '../../auth/domain/usecases/logout_use_case.dart';
+import '../../notifications/domain/local_notification_publisher.dart';
+import '../../notifications/presentation/notification_tap_intents.dart';
 
 Future<void> showLogoutDialog(BuildContext context) async {
   final confirmed = await showModalBottomSheet<bool>(
@@ -101,6 +103,19 @@ Future<void> showLogoutDialog(BuildContext context) async {
       SnackBar(key: const Key('logout-failed'), content: Text(failedMessage)),
     );
     return;
+  }
+  // The session is cleared. Forget any tap from it, then drop tray items
+  // once, before leaving Home. A plugin failure must not undo the logout,
+  // and disposal of Home must not cancel the tray again.
+  if (context.mounted) {
+    try {
+      context.read<NotificationTapIntents>().clearSession();
+    } catch (_) {}
+    try {
+      await context.read<LocalNotificationPublisher>().cancelAll();
+    } catch (_) {
+      debugPrint('notification cancellation failed after logout');
+    }
   }
   navigator.pushNamedAndRemoveUntil(AppRoute.login, (route) => false);
 }

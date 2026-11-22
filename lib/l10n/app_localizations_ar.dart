@@ -1229,6 +1229,34 @@ class AppLocalizationsAr extends AppLocalizations {
   String get notificationTargetUnavailable => 'هذا العنصر لم يعد متاحاً.';
 
   @override
+  String get notificationPermissionTitle => 'السماح بالإشعارات';
+
+  @override
+  String get notificationPermissionBody =>
+      'يمكن لفليت إشعارك عند الموافقة على طلب نقد أو سحب أو تحويل، أو رفض أيٍّ منها.';
+
+  @override
+  String get notificationPermissionContinue => 'متابعة';
+
+  @override
+  String get notificationPermissionNotNow => 'ليس الآن';
+
+  @override
+  String get debugSendTestNotification => 'إرسال إشعار تجريبي';
+
+  @override
+  String get debugNotificationSent => 'تم إرسال الإشعار التجريبي.';
+
+  @override
+  String get debugNotificationFailed => 'تعذر إرسال الإشعار التجريبي.';
+
+  @override
+  String get debugNotificationTitle => 'إشعار تجريبي';
+
+  @override
+  String get debugNotificationBody => 'اضغط لفتح هذا السجل في سجل الحركات.';
+
+  @override
   String get offlineBannerTitle => 'أنت غير متصل';
 
   @override
