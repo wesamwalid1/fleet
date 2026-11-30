@@ -49,6 +49,12 @@ class AppPalette {
   Color get action => isDark ? AppColors.slate100 : AppColors.ink900;
   Color get onAction => isDark ? AppColors.ink950 : Colors.white;
 
+  /// Stable navy fill that does not invert in Dark Mode (e.g. Offline Retry).
+  Color get ink => AppColors.ink900;
+
+  /// Attention accent for emphasis on [ink] (e.g. Offline Retry label).
+  Color get accent => AppColors.accent;
+
   /// Brand mark tile and its drawing.
   Color get mark => isDark ? AppColors.slate100 : AppColors.ink900;
   Color get onMark => isDark ? AppColors.ink900 : AppColors.slate100;

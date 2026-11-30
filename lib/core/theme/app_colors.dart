@@ -43,6 +43,10 @@ abstract final class AppColors {
   static const ink950 = Color(0xFF111522);
   static const ink900 = Color(0xFF1E263B);
   static const ink800 = Color(0xFF303D59);
+
+  /// Attention accent (amber) used for Offline Mode Retry labels. Same in
+  /// Light and Dark; read through [AppPalette.accent].
+  static const accent = Color(0xFFF59E0B);
   static const slate600 = Color(0xFF536684);
   static const slate300 = Color(0xFF98A9C4);
   static const slate100 = Color(0xFFDCE3EF);
