@@ -326,13 +326,17 @@ void main() {
   testWidgets('header and section links use the existing tabs', (tester) async {
     await _pump(tester);
 
-    await tester.tap(find.byKey(const Key('home-view-all-approvals')));
+    final viewAllApprovals = find.byKey(const Key('home-view-all-approvals'));
+    await tester.ensureVisible(viewAllApprovals);
+    await tester.tap(viewAllApprovals);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('pending-count')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('nav-home')));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('home-recent-see-all')));
+    final seeAll = find.byKey(const Key('home-recent-see-all'));
+    await tester.ensureVisible(seeAll);
+    await tester.tap(seeAll);
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('history-title')), findsOneWidget);
 

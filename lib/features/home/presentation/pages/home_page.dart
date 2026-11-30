@@ -311,12 +311,12 @@ class _VisibilityButton extends StatelessWidget {
       onPressed: onPressed,
       icon: Icon(
         visible ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        size: 20,
+        size: 22,
       ),
       style: IconButton.styleFrom(
         foregroundColor: palette.muted,
-        fixedSize: const Size(40, 40),
-        minimumSize: const Size(40, 40),
+        fixedSize: const Size(48, 48),
+        minimumSize: const Size(48, 48),
         padding: EdgeInsets.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
@@ -328,18 +328,10 @@ class _VisibilityButton extends StatelessWidget {
 /// show the Active Trip skeleton during initial load and refresh.
 class _TripLoader extends StatefulWidget {
   final String driverId;
-  final Widget Function(
-    BuildContext context,
-    AssignedTrip? trip,
-    bool loading,
-  )
+  final Widget Function(BuildContext context, AssignedTrip? trip, bool loading)
   builder;
 
-  const _TripLoader({
-    super.key,
-    required this.driverId,
-    required this.builder,
-  });
+  const _TripLoader({super.key, required this.driverId, required this.builder});
 
   @override
   State<_TripLoader> createState() => _TripLoaderState();
@@ -572,10 +564,7 @@ class _BalanceSection extends StatelessWidget {
   final FinancialSummary? summary;
   final HomeFinanceStatus financeStatus;
 
-  const _BalanceSection({
-    required this.summary,
-    required this.financeStatus,
-  });
+  const _BalanceSection({required this.summary, required this.financeStatus});
 
   @override
   Widget build(BuildContext context) {
@@ -599,8 +588,9 @@ class _BalanceSection extends StatelessWidget {
             children: [
               switch (financeStatus) {
                 HomeFinanceStatus.loading => const _BalanceLoading(),
-                HomeFinanceStatus.ready when summary != null =>
-                  _BalanceFigures(summary: summary),
+                HomeFinanceStatus.ready when summary != null => _BalanceFigures(
+                  summary: summary,
+                ),
                 _ => const _BalanceError(),
               },
               // Remount LimitMeter on each successful summary instance so
@@ -675,38 +665,26 @@ class _BalanceFigures extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 18),
             child: Column(
               children: [
-                SizedBox(
-                  height: 40,
-                  child: Stack(
-                    alignment: Alignment.center,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 40),
-                        child: Text(
-                          l10n.homeTotalBalance,
-                          textAlign: TextAlign.center,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextStyles.caption.copyWith(
-                            color: palette.muted,
-                            fontWeight: FontWeight.w600,
-                            letterSpacing: 0.2,
-                          ),
-                        ),
-                      ),
-                      PositionedDirectional(
-                        end: 0,
-                        top: 0,
-                        child: _VisibilityButton(
-                          buttonKey: const Key('home-balance-visibility'),
-                          visible: shown,
-                          tooltip: shown ? l10n.hideBalance : l10n.showBalance,
-                          onPressed: () => context
-                              .read<FinanceVisibilityCubit>()
-                              .toggleBalance(),
-                        ),
-                      ),
-                    ],
+                Align(
+                  alignment: AlignmentDirectional.topStart,
+                  child: _VisibilityButton(
+                    buttonKey: const Key('home-balance-visibility'),
+                    visible: shown,
+                    tooltip: shown ? l10n.hideBalance : l10n.showBalance,
+                    onPressed: () => context
+                        .read<FinanceVisibilityCubit>()
+                        .toggleBalance(),
+                  ),
+                ),
+                Text(
+                  l10n.homeTotalBalance,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(
+                    color: palette.muted,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 0.2,
                   ),
                 ),
                 ExcludeSemantics(
@@ -1012,13 +990,16 @@ class _LimitMeter extends StatefulWidget {
 }
 
 class _LimitMeterState extends State<_LimitMeter>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   static const _duration = Duration(milliseconds: 420);
 
   late final AnimationController _controller;
+  late final AnimationController _revealController;
   late Animation<double> _progress;
+  late Animation<double> _revealFactor;
   var _displayed = 0.0;
   var _animGeneration = 0;
+  var _revealGeneration = 0;
 
   double _targetFor(FinancialSummary summary) {
     final max = summary.maxLimitEgp;
@@ -1030,9 +1011,18 @@ class _LimitMeterState extends State<_LimitMeter>
   void initState() {
     super.initState();
     _controller = AnimationController(vsync: this, duration: _duration);
+    _revealController = AnimationController(vsync: this, duration: _duration);
     _progress = AlwaysStoppedAnimation(_displayed);
+    // Hidden by default; remounts while already visible jump the factor to 1
+    // so only the refresh controller replays from zero.
+    _revealFactor = const AlwaysStoppedAnimation(0);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
+      final visible =
+          context.read<FinanceVisibilityCubit>().state.limitVisible;
+      if (visible) {
+        setState(() => _revealFactor = const AlwaysStoppedAnimation(1));
+      }
       _animateTo(_targetFor(widget.summary), fromZero: true);
     });
   }
@@ -1062,9 +1052,10 @@ class _LimitMeterState extends State<_LimitMeter>
       });
       return;
     }
-    final animation = Tween<double>(begin: begin, end: target).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    final animation = Tween<double>(
+      begin: begin,
+      end: target,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     setState(() => _progress = animation);
     _controller.forward(from: 0).whenComplete(() {
       if (!mounted || generation != _animGeneration) return;
@@ -1072,9 +1063,34 @@ class _LimitMeterState extends State<_LimitMeter>
     });
   }
 
+  void _startReveal() {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    final generation = ++_revealGeneration;
+    _revealController.stop();
+    if (reduceMotion) {
+      setState(() => _revealFactor = const AlwaysStoppedAnimation(1));
+      return;
+    }
+    final animation = Tween<double>(begin: 0, end: 1).animate(
+      CurvedAnimation(parent: _revealController, curve: Curves.easeOutCubic),
+    );
+    setState(() => _revealFactor = animation);
+    _revealController.forward(from: 0).whenComplete(() {
+      if (!mounted || generation != _revealGeneration) return;
+      _revealFactor = const AlwaysStoppedAnimation(1);
+    });
+  }
+
+  void _concealReveal() {
+    _revealGeneration++;
+    _revealController.stop();
+    setState(() => _revealFactor = const AlwaysStoppedAnimation(0));
+  }
+
   @override
   void dispose() {
     _controller.dispose();
+    _revealController.dispose();
     super.dispose();
   }
 
@@ -1117,135 +1133,150 @@ class _LimitMeterState extends State<_LimitMeter>
       fontFeatures: _tabular,
     );
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: palette.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: palette.hairline),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: SplitRow(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    maxFraction: 0.45,
-                    leading: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.homeRemainingLimit,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: labelStyle,
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: _ConcealedFigure(
-                            concealed: !shown,
-                            child: Text(
-                              shown
-                                  ? _money(context, remaining)
-                                  : _maskedMoney(context),
-                              key: const Key('home-remaining'),
-                              maxLines: 1,
-                              style: amountStyle,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    trailing: Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(l10n.maxLimit, maxLines: 1, style: labelStyle),
-                        const SizedBox(height: 4),
-                        _ConcealedFigure(
-                          concealed: !shown,
-                          child: Text(
-                            shown ? _money(context, max) : _maskedMoney(context),
-                            key: const Key('home-max-limit'),
-                            maxLines: 1,
-                            style: maxStyle,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                _VisibilityButton(
+    return BlocListener<FinanceVisibilityCubit, FinanceVisibilityState>(
+      listenWhen: (previous, current) =>
+          previous.limitVisible != current.limitVisible,
+      listener: (context, state) {
+        if (state.limitVisible) {
+          _startReveal();
+        } else {
+          _concealReveal();
+        }
+      },
+      child: DecoratedBox(
+        key: const Key('home-limit-card'),
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: palette.hairline),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Align(
+                alignment: AlignmentDirectional.topStart,
+                child: _VisibilityButton(
                   buttonKey: const Key('home-limit-visibility'),
                   visible: shown,
                   tooltip: shown ? l10n.hideLimit : l10n.showLimit,
                   onPressed: () =>
                       context.read<FinanceVisibilityCubit>().toggleLimit(),
                 ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            ExcludeSemantics(
-              excluding: !shown,
-              child: AnimatedBuilder(
-                animation: _progress,
-                builder: (context, _) {
-                  return ClipRRect(
-                    borderRadius: BorderRadius.circular(4),
-                    child: LinearProgressIndicator(
-                      key: const Key('home-charge-progress'),
-                      value: _progress.value,
-                      minHeight: 6,
-                      color: palette.action,
-                      backgroundColor: palette.hairline,
-                      semanticsLabel: shown ? l10n.homeLimitUsed(percent) : null,
-                    ),
-                  );
-                },
               ),
-            ),
-            const SizedBox(height: 10),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 12,
-              runSpacing: 4,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 2,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+              SplitRow(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                maxFraction: 0.45,
+                leading: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(l10n.charge, maxLines: 1, style: labelStyle),
-                    _ConcealedFigure(
-                      concealed: !shown,
-                      child: Text(
-                        shown
-                            ? _money(context, summary.chargeEgp)
-                            : _maskedMoney(context),
-                        key: const Key('home-charge'),
-                        maxLines: 1,
-                        style: chargeStyle,
+                    Text(
+                      l10n.homeRemainingLimit,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: labelStyle,
+                    ),
+                    const SizedBox(height: 4),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: _ConcealedFigure(
+                        concealed: !shown,
+                        child: Text(
+                          shown
+                              ? _money(context, remaining)
+                              : _maskedMoney(context),
+                          key: const Key('home-remaining'),
+                          maxLines: 1,
+                          style: amountStyle,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                _ConcealedFigure(
-                  concealed: !shown,
-                  child: Text(
-                    shown ? l10n.homeLimitUsed(percent) : '••••',
-                    key: const Key('home-limit-used'),
-                    style: labelStyle,
-                  ),
+                trailing: Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(l10n.maxLimit, maxLines: 1, style: labelStyle),
+                    const SizedBox(height: 4),
+                    _ConcealedFigure(
+                      concealed: !shown,
+                      child: Text(
+                        shown
+                            ? _money(context, max)
+                            : _maskedMoney(context),
+                        key: const Key('home-max-limit'),
+                        maxLines: 1,
+                        style: maxStyle,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 12),
+              ExcludeSemantics(
+                excluding: !shown,
+                child: AnimatedBuilder(
+                  animation: Listenable.merge([_progress, _revealFactor]),
+                  builder: (context, _) {
+                    final fill = _progress.value * _revealFactor.value;
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(4),
+                      child: LinearProgressIndicator(
+                        key: const Key('home-charge-progress'),
+                        value: fill,
+                        minHeight: 6,
+                        // Match the track when concealed so fill length cannot
+                        // reveal the charge ratio while layout/animation stay.
+                        color: shown ? palette.action : palette.hairline,
+                        backgroundColor: palette.hairline,
+                        semanticsLabel: shown
+                            ? l10n.homeLimitUsed(percent)
+                            : null,
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              Wrap(
+                alignment: WrapAlignment.spaceBetween,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                spacing: 12,
+                runSpacing: 4,
+                children: [
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 2,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      Text(l10n.charge, maxLines: 1, style: labelStyle),
+                      _ConcealedFigure(
+                        concealed: !shown,
+                        child: Text(
+                          shown
+                              ? _money(context, summary.chargeEgp)
+                              : _maskedMoney(context),
+                          key: const Key('home-charge'),
+                          maxLines: 1,
+                          style: chargeStyle,
+                        ),
+                      ),
+                    ],
+                  ),
+                  _ConcealedFigure(
+                    concealed: !shown,
+                    child: Text(
+                      shown ? l10n.homeLimitUsed(percent) : '••••',
+                      key: const Key('home-limit-used'),
+                      style: labelStyle,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1281,11 +1312,7 @@ class _HomeBody extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _TripSection(
-            driverId: driverId,
-            trip: trip,
-            loading: tripLoading,
-          ),
+          _TripSection(driverId: driverId, trip: trip, loading: tripLoading),
           const SizedBox(height: 28),
           _Actions(driverId: driverId, onOpenHistory: onOpenHistory),
           const SizedBox(height: 28),
@@ -1435,11 +1462,15 @@ class _TripLoading extends StatelessWidget {
       children: [
         Row(
           children: [
-            Expanded(child: _Skeleton(width: double.infinity, height: 22, color: bar)),
+            Expanded(
+              child: _Skeleton(width: double.infinity, height: 22, color: bar),
+            ),
             const SizedBox(width: 10),
             _Skeleton(width: 76, height: 28, radius: 14, color: bar),
             const SizedBox(width: 10),
-            Expanded(child: _Skeleton(width: double.infinity, height: 22, color: bar)),
+            Expanded(
+              child: _Skeleton(width: double.infinity, height: 22, color: bar),
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -1774,14 +1805,19 @@ class _RouteLine extends StatelessWidget {
             decoration: BoxDecoration(
               color: palette.field,
               shape: BoxShape.circle,
-              border: Border.all(color: palette.hairline.withValues(alpha: 0.8)),
+              border: Border.all(
+                color: palette.hairline.withValues(alpha: 0.8),
+              ),
             ),
-            child: Image.asset(
-              AppIcons.bus,
-              width: 16,
-              height: 16,
-              matchTextDirection: true,
-              excludeFromSemantics: true,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(palette.action, BlendMode.srcIn),
+              child: Image.asset(
+                AppIcons.bus,
+                width: 16,
+                height: 16,
+                matchTextDirection: true,
+                excludeFromSemantics: true,
+              ),
             ),
           ),
           Expanded(child: Container(height: 1.5, color: rail)),
@@ -1808,11 +1844,23 @@ class _Fact extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    Widget icon = Image.asset(
+      asset,
+      width: 16,
+      height: 16,
+      excludeFromSemantics: true,
+    );
+    if (asset == AppIcons.bus) {
+      icon = ColorFiltered(
+        colorFilter: ColorFilter.mode(palette.action, BlendMode.srcIn),
+        child: icon,
+      );
+    }
     return Row(
       key: factKey,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Image.asset(asset, width: 16, height: 16, excludeFromSemantics: true),
+        icon,
         const SizedBox(width: 6),
         Flexible(
           child: Text(
@@ -1839,11 +1887,28 @@ class _NoTrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
+    const avatarSize = 46.0;
     return Row(
       key: const Key('home-no-trip'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        TypeAvatar.asset(AppIcons.bus, tint: palette.field, opacity: 0.9),
+        TypeAvatar(
+          tint: palette.field,
+          size: avatarSize,
+          child: Opacity(
+            opacity: 0.9,
+            child: ColorFiltered(
+              colorFilter: ColorFilter.mode(palette.action, BlendMode.srcIn),
+              child: Image.asset(
+                AppIcons.bus,
+                width: avatarSize * 0.52,
+                height: avatarSize * 0.52,
+                fit: BoxFit.contain,
+                excludeFromSemantics: true,
+              ),
+            ),
+          ),
+        ),
         const SizedBox(width: 14),
         Expanded(
           child: Column(
@@ -2217,10 +2282,7 @@ class _RecentSection extends StatelessWidget {
                   if (offline)
                     const _OfflineFinancePlaceholder()
                   else if (state.loading)
-                    const _RowsLoading(
-                      key: Key('home-recent-loading'),
-                      rows: 3,
-                    )
+                    const _RowsLoading(key: Key('home-recent-loading'), rows: 3)
                   else if (latest.isEmpty)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: 12),

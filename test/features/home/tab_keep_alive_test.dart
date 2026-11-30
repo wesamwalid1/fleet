@@ -14,6 +14,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_connectivity.dart';
+import '../../support/reveal_finance.dart';
 
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues({}));
@@ -38,6 +39,7 @@ void main() {
       monitor: monitor,
       reachability: reachability,
     );
+    await revealHomeFinance(tester);
 
     expect(finance.calls, 1);
     expect(expenses.calls, 1);

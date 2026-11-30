@@ -298,7 +298,9 @@ void main() {
     expect(_text(tester, 'home-charge'), '3,200 EGP');
     expect(_text(tester, 'home-max-limit'), '5,000 EGP');
 
-    await tester.tap(find.byKey(const Key('home-view-all-approvals')));
+    final viewAll = find.byKey(const Key('home-view-all-approvals'));
+    await tester.ensureVisible(viewAll);
+    await tester.tap(viewAll);
     await tester.pumpAndSettle();
     expect(find.text('Needs your decision'), findsOneWidget);
     expect(

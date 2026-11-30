@@ -1,14 +1,12 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_colors.dart';
+import '../theme/app_surfaces.dart';
 import '../theme/app_text_styles.dart';
 
-/// Chevron that points forward in the current reading direction.
-IconData forwardChevron(BuildContext context) {
-  return Directionality.of(context) == TextDirection.rtl
-      ? Icons.chevron_left
-      : Icons.chevron_right;
-}
+/// Forward chevron for Home/Profile list links.
+///
+/// Always points right so Arabic RTL and English LTR match the approved UX.
+IconData forwardChevron(BuildContext context) => Icons.chevron_right;
 
 /// Compact text button with a forward chevron, such as "See all".
 class TextLink extends StatelessWidget {
@@ -22,7 +20,7 @@ class TextLink extends StatelessWidget {
     return TextButton(
       onPressed: onPressed,
       style: TextButton.styleFrom(
-        foregroundColor: AppColors.primary,
+        foregroundColor: AppPalette.of(context).action,
         padding: const EdgeInsets.symmetric(horizontal: 8),
         minimumSize: const Size(48, 44),
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,

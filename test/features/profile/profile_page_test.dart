@@ -248,6 +248,27 @@ void main() {
     );
   });
 
+  for (final locale in const [Locale('en'), Locale('ar')]) {
+    testWidgets('menu forward chevrons point right in $locale', (tester) async {
+      await _openProfile(tester, locale: locale);
+
+      final chevron = tester.widget<Icon>(
+        find.descendant(
+          of: find.byKey(const Key('profile-my-balance')),
+          matching: find.byIcon(Icons.chevron_right),
+        ),
+      );
+      expect(chevron.icon, Icons.chevron_right);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('profile-my-balance')),
+          matching: find.byIcon(Icons.chevron_left),
+        ),
+        findsNothing,
+      );
+    });
+  }
+
   testWidgets('a narrow profile screen does not overflow', (tester) async {
     await tester.binding.setSurfaceSize(const Size(320, 640));
     addTearDown(() => tester.binding.setSurfaceSize(null));

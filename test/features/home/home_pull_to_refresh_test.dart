@@ -354,6 +354,7 @@ void main() {
     approvalsGate.complete(const []);
     historyGate.complete(const []);
     await tester.pumpAndSettle();
+    await revealHomeFinance(tester);
 
     expect(find.byKey(const Key('home-balance')), findsOneWidget);
     expect(find.byKey(const Key('home-trip-loading')), findsNothing);
@@ -486,14 +487,28 @@ void main() {
         ),
       ),
     );
-    // Loading frame, then the meter, then the post-frame that starts at zero.
+    // Loading frame, then the meter. Progress may already be at target while
+    // concealed; revealing animates the painted fill from 0.
     await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 420));
+    await tester.pump();
+    expect(
+      tester
+          .widget<LinearProgressIndicator>(
+            find.byKey(const Key('home-charge-progress')),
+          )
+          .value,
+      0,
+    );
+
+    await tester.tap(find.byKey(const Key('home-limit-visibility')));
     await tester.pump();
     await tester.pump();
     var indicator = tester.widget<LinearProgressIndicator>(
       find.byKey(const Key('home-charge-progress')),
     );
-    expect(indicator.value, closeTo(0.0, 0.02));
+    expect(indicator.value, closeTo(0.0, 0.08));
 
     await tester.pump(const Duration(milliseconds: 420));
     await tester.pump();
@@ -770,6 +785,7 @@ void main() {
     );
     await tester.pump();
     await tester.pump();
+    await revealHomeFinance(tester);
     await tester.pump();
     final indicator = tester.widget<LinearProgressIndicator>(
       find.byKey(const Key('home-charge-progress')),

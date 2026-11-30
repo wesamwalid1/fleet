@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:driver_portal_app/core/session/home_scope.dart';
+import 'package:driver_portal_app/core/theme/app_surfaces.dart';
 import 'package:driver_portal_app/features/auth/data/datasources/mock_auth_data_source.dart';
 import 'package:driver_portal_app/features/home/domain/entities/financial_summary.dart';
 import 'package:driver_portal_app/features/home/domain/repositories/finance_repository.dart';
@@ -31,6 +32,7 @@ void main() {
     expect(_tooltip(tester, 'home-balance-visibility'), 'Show balance');
     expect(_tooltip(tester, 'home-limit-visibility'), 'Show limit');
     expect(find.byKey(const Key('home-charge-progress')), findsOneWidget);
+    expect(_meterConcealed(tester), isTrue);
   });
 
   testWidgets('balance toggle reveals only the balance group and Profile', (
@@ -47,6 +49,7 @@ void main() {
     expect(_text(tester, 'home-remaining'), '•••• EGP');
     expect(_text(tester, 'home-max-limit'), '•••• EGP');
     expect(_text(tester, 'home-limit-used'), '••••');
+    expect(_meterConcealed(tester), isTrue);
 
     await tester.tap(find.byKey(const Key('nav-profile')));
     await tester.pumpAndSettle();
@@ -63,12 +66,13 @@ void main() {
 
   testWidgets('limit toggle reveals only the limit figures', (tester) async {
     await _pump(tester);
-    final before = _meter(tester);
+    expect(_meterConcealed(tester), isTrue);
 
     await tester.tap(find.byKey(const Key('home-limit-visibility')));
-    await tester.pump();
+    await tester.pumpAndSettle();
 
-    expect(_meter(tester), before);
+    expect(_meterConcealed(tester), isFalse);
+    expect(_meter(tester), closeTo(0.64, 0.02));
     expect(_text(tester, 'home-remaining'), '1,800 EGP');
     expect(_text(tester, 'home-max-limit'), '5,000 EGP');
     expect(_text(tester, 'home-charge'), '3,200 EGP');
@@ -159,25 +163,56 @@ void main() {
     expect(_tooltip(tester, 'home-limit-visibility'), 'Show limit');
   });
 
-  testWidgets('the controls sit at the end and announce in both languages', (
-    tester,
-  ) async {
-    await _pump(tester);
-    _expectEndAligned(tester, 'home-finance-card', 'home-balance-visibility');
-    _expectEndAligned(tester, 'home-charge-progress', 'home-limit-visibility');
-    expect(_tooltip(tester, 'home-balance-visibility'), 'Show balance');
-    expect(_tooltip(tester, 'home-limit-visibility'), 'Show limit');
+  testWidgets(
+    'the controls sit at the start, stay large, and announce in both languages',
+    (tester) async {
+      await _pump(tester);
+      _expectStartAligned(
+        tester,
+        'home-finance-card',
+        'home-balance-visibility',
+      );
+      _expectStartAligned(tester, 'home-limit-card', 'home-limit-visibility');
+      _expectEyeAbove(tester, 'home-balance-visibility', 'home-total-balance');
+      _expectEyeAbove(tester, 'home-limit-visibility', 'home-remaining');
+      _expectMinTapTarget(tester, 'home-balance-visibility');
+      _expectMinTapTarget(tester, 'home-limit-visibility');
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-finance-card')),
+          matching: find.byKey(const Key('home-balance-visibility')),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('home-limit-card')),
+          matching: find.byKey(const Key('home-limit-visibility')),
+        ),
+        findsOneWidget,
+      );
+      expect(_tooltip(tester, 'home-balance-visibility'), 'Show balance');
+      expect(_tooltip(tester, 'home-limit-visibility'), 'Show limit');
 
-    await _pump(tester, locale: const Locale('ar'));
-    expect(_tooltip(tester, 'home-balance-visibility'), 'إظهار الرصيد');
-    expect(_tooltip(tester, 'home-limit-visibility'), 'إظهار الحد');
-    _expectEndAligned(
-      tester,
-      'home-finance-card',
-      'home-balance-visibility',
-      rtl: true,
-    );
-  });
+      await _pump(tester, locale: const Locale('ar'));
+      expect(_tooltip(tester, 'home-balance-visibility'), 'إظهار الرصيد');
+      expect(_tooltip(tester, 'home-limit-visibility'), 'إظهار الحد');
+      _expectStartAligned(
+        tester,
+        'home-finance-card',
+        'home-balance-visibility',
+        rtl: true,
+      );
+      _expectStartAligned(
+        tester,
+        'home-limit-card',
+        'home-limit-visibility',
+        rtl: true,
+      );
+      _expectEyeAbove(tester, 'home-balance-visibility', 'home-total-balance');
+      _expectEyeAbove(tester, 'home-limit-visibility', 'home-remaining');
+    },
+  );
 
   testWidgets('a loading card has no visibility control', (tester) async {
     await _pump(tester, finance: _PendingFinance());
@@ -209,9 +244,65 @@ void main() {
       expect(find.bySemanticsLabel(RegExp(r'64')), findsNothing);
       expect(_text(tester, 'home-limit-used'), '••••');
       expect(find.byKey(const Key('home-charge-progress')), findsOneWidget);
+      expect(_meterConcealed(tester), isTrue);
+
+      await tester.tap(find.byKey(const Key('home-limit-visibility')));
+      await tester.pumpAndSettle();
+      expect(_meterConcealed(tester), isFalse);
+      expect(_meter(tester), closeTo(0.64, 0.02));
+      expect(find.bySemanticsLabel(RegExp(r'64')), findsWidgets);
     } finally {
       handle.dispose();
     }
+  });
+
+  testWidgets('revealing the limit animates the fill from zero', (tester) async {
+    await _pump(tester);
+    expect(_meterConcealed(tester), isTrue);
+
+    await tester.tap(find.byKey(const Key('home-limit-visibility')));
+    // Listener + reveal controller both schedule on the next frames.
+    await tester.pump();
+    await tester.pump();
+    expect(_meterConcealed(tester), isFalse);
+    expect(_meter(tester), lessThan(0.08));
+
+    await tester.pump(const Duration(milliseconds: 100));
+    final mid = _meter(tester);
+    expect(mid, greaterThan(0.08));
+    expect(mid, lessThan(0.64));
+
+    await tester.pump(const Duration(milliseconds: 420));
+    await tester.pump();
+    expect(_meter(tester), closeTo(0.64, 0.02));
+  });
+
+  testWidgets('hiding mid-reveal conceals fill; next reveal starts at zero', (
+    tester,
+  ) async {
+    await _pump(tester);
+
+    await tester.tap(find.byKey(const Key('home-limit-visibility')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 80));
+    expect(_meterConcealed(tester), isFalse);
+    expect(_meter(tester), greaterThan(0));
+    expect(_meter(tester), lessThan(0.64));
+
+    await tester.tap(find.byKey(const Key('home-limit-visibility')));
+    await tester.pump();
+    expect(_meterConcealed(tester), isTrue);
+    expect(_meter(tester), 0);
+
+    await tester.tap(find.byKey(const Key('home-limit-visibility')));
+    await tester.pump();
+    await tester.pump();
+    expect(_meterConcealed(tester), isFalse);
+    expect(_meter(tester), lessThan(0.08));
+
+    await tester.pump(const Duration(milliseconds: 420));
+    await tester.pump();
+    expect(_meter(tester), closeTo(0.64, 0.02));
   });
 }
 
@@ -283,7 +374,17 @@ double _meter(WidgetTester tester) {
       .value!;
 }
 
-void _expectEndAligned(
+bool _meterConcealed(WidgetTester tester) {
+  final indicator = tester.widget<LinearProgressIndicator>(
+    find.byKey(const Key('home-charge-progress')),
+  );
+  final palette = AppPalette.of(
+    tester.element(find.byKey(const Key('home-charge-progress'))),
+  );
+  return indicator.color == palette.hairline;
+}
+
+void _expectStartAligned(
   WidgetTester tester,
   String cardKey,
   String buttonKey, {
@@ -292,10 +393,22 @@ void _expectEndAligned(
   final button = tester.getCenter(find.byKey(Key(buttonKey)));
   final card = tester.getRect(find.byKey(Key(cardKey)));
   if (rtl) {
-    expect(button.dx, lessThan(card.center.dx));
-  } else {
     expect(button.dx, greaterThan(card.center.dx));
+  } else {
+    expect(button.dx, lessThan(card.center.dx));
   }
+}
+
+void _expectEyeAbove(WidgetTester tester, String buttonKey, String contentKey) {
+  final eye = tester.getCenter(find.byKey(Key(buttonKey)));
+  final content = tester.getCenter(find.byKey(Key(contentKey)));
+  expect(eye.dy, lessThan(content.dy));
+}
+
+void _expectMinTapTarget(WidgetTester tester, String buttonKey) {
+  final size = tester.getSize(find.byKey(Key(buttonKey)));
+  expect(size.width, greaterThanOrEqualTo(48));
+  expect(size.height, greaterThanOrEqualTo(48));
 }
 
 class _PendingFinance implements FinanceRepository {

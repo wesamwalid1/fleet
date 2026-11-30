@@ -16,6 +16,7 @@ import '../../../../core/theme/presentation/bloc/theme_state.dart';
 import '../../../../core/loading/minimum_loading_window.dart';
 import '../../../../core/widgets/fleet_refresh_indicator.dart';
 import '../../../../core/widgets/fleet_skeleton.dart';
+import '../../../../core/widgets/text_link.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../approvals/presentation/bloc/approvals_bloc.dart';
 import '../../../approvals/presentation/bloc/approvals_event.dart';
@@ -861,9 +862,6 @@ class _MenuRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final palette = AppPalette.of(context);
-    final chevron = Directionality.of(context) == TextDirection.rtl
-        ? Icons.chevron_left
-        : Icons.chevron_right;
     return InkWell(
       key: rowKey,
       onTap: onTap,
@@ -903,7 +901,11 @@ class _MenuRow extends StatelessWidget {
               ],
               if (showChevron) ...[
                 const SizedBox(width: 4),
-                Icon(chevron, color: palette.muted, size: 22),
+                Icon(
+                  forwardChevron(context),
+                  color: palette.muted,
+                  size: 22,
+                ),
               ],
             ],
           ),

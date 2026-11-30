@@ -23,4 +23,7 @@ Future<void> revealHomeFinance(WidgetTester tester) async {
 
   await showIfHidden(const Key('home-balance-visibility'));
   await showIfHidden(const Key('home-limit-visibility'));
+  // Limit reveal animates the progress fill from 0; settle so callers that
+  // assert the actual ratio see the completed paint.
+  await tester.pumpAndSettle();
 }
