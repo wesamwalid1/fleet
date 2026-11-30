@@ -18,5 +18,25 @@ class MainActivity : FlutterActivity() {
                 result.notImplemented()
             }
         }
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            FleetNightModePrefs.CHANNEL,
+        ).setMethodCallHandler { call, result ->
+            if (call.method != FleetNightModePrefs.METHOD) {
+                result.notImplemented()
+                return@setMethodCallHandler
+            }
+            val mode = FleetNightModePrefs.validateChannelArgument(call.arguments)
+            if (mode == null) {
+                result.error(
+                    "invalid_args",
+                    "setNightMode expects light, dark, or system",
+                    null,
+                )
+                return@setMethodCallHandler
+            }
+            FleetNightModeApplier.apply(applicationContext, mode)
+            result.success(null)
+        }
     }
 }

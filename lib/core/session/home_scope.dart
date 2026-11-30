@@ -63,7 +63,6 @@ import '../debug/mock_network_delay.dart';
 import '../navigation/portal_shell.dart';
 import '../theme/data/theme_repository_impl.dart';
 import '../theme/presentation/bloc/theme_bloc.dart';
-import '../theme/presentation/bloc/theme_event.dart';
 
 class HomeScope extends StatelessWidget {
   final DriverRepository? repository;
@@ -405,8 +404,7 @@ class _EnsureAppLevelBlocs extends StatelessWidget {
     Widget tree = child;
     if (!_hasBloc<ThemeBloc>(context)) {
       tree = BlocProvider(
-        create: (_) =>
-            ThemeBloc(const ThemeRepositoryImpl())..add(const ThemeStarted()),
+        create: (_) => ThemeBloc(const ThemeRepositoryImpl()),
         child: tree,
       );
     }

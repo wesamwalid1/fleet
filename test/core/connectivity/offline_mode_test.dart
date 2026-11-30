@@ -3,7 +3,6 @@ import 'package:driver_portal_app/core/session/home_scope.dart';
 import 'package:driver_portal_app/core/theme/app_colors.dart';
 import 'package:driver_portal_app/core/theme/domain/theme_repository.dart';
 import 'package:driver_portal_app/core/theme/presentation/bloc/theme_bloc.dart';
-import 'package:driver_portal_app/core/theme/presentation/bloc/theme_event.dart';
 import 'package:driver_portal_app/features/auth/data/datasources/mock_auth_data_source.dart';
 import 'package:driver_portal_app/features/finance/data/datasources/mock_cash_ledger.dart';
 import 'package:driver_portal_app/l10n/app_localizations.dart';
@@ -242,8 +241,7 @@ void main() {
           networkMonitor: monitor,
           internetReachability: reachability,
           child: BlocProvider(
-            create: (_) =>
-                ThemeBloc(_MemoryThemeRepository())..add(const ThemeStarted()),
+            create: (_) => ThemeBloc(_MemoryThemeRepository()),
             child: MaterialApp(
               localizationsDelegates: const [
                 AppLocalizations.delegate,
@@ -309,9 +307,7 @@ Future<void> _pumpShell(
       networkMonitor: networkMonitor,
       internetReachability: internetReachability,
       child: BlocProvider(
-        create: (_) =>
-            ThemeBloc(themeRepository ?? _MemoryThemeRepository())
-              ..add(const ThemeStarted()),
+        create: (_) => ThemeBloc(themeRepository ?? _MemoryThemeRepository()),
         child: MaterialApp(
           localizationsDelegates: const [
             AppLocalizations.delegate,

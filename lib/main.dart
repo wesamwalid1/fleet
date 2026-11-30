@@ -16,7 +16,6 @@ import 'package:driver_portal_app/core/theme/app_theme.dart';
 import 'package:driver_portal_app/core/theme/data/theme_repository_impl.dart';
 import 'package:driver_portal_app/core/theme/domain/theme_repository.dart';
 import 'package:driver_portal_app/core/theme/presentation/bloc/theme_bloc.dart';
-import 'package:driver_portal_app/core/theme/presentation/bloc/theme_event.dart';
 import 'package:driver_portal_app/core/theme/presentation/bloc/theme_state.dart';
 import 'package:driver_portal_app/features/auth/data/datasources/auth_session_local_data_source.dart';
 import 'package:driver_portal_app/features/auth/data/datasources/mock_auth_data_source.dart';
@@ -33,10 +32,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
-/// The session is checked before [runApp], so the platform's native splash
-/// stays up until the first frame and no extra Flutter splash shows.
-/// The check is time-bounded and falls back to Login on any failure, so
-/// [runApp] is always reached.
+/// Session restore and theme preference are loaded before [runApp], so the
+/// platform's native splash stays up until the first frame, no extra Flutter
+/// splash shows, and the first [MaterialApp] frame already uses the saved
+/// theme. Session restore is time-bounded and falls back to Login on any
+/// failure, so [runApp] is always reached.
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   installFriendlyErrorWidget();
@@ -44,11 +44,21 @@ Future<void> main() async {
     MockAuthDataSource(),
     SharedPreferencesAuthSessionDataSource(),
   );
-  final initialRoute = await AppRoute.initialRouteFor(
-    const RestoreSessionUseCase(authRepository),
-  );
+  const themeRepository = ThemeRepositoryImpl();
+  // Parallel: theme read must not serialize behind session restore.
+  final startup = await (
+    AppRoute.initialRouteFor(const RestoreSessionUseCase(authRepository)),
+    themeRepository.read(),
+  ).wait;
+  final initialRoute = startup.$1;
+  final initialThemeMode = startup.$2 ?? ThemeMode.light;
   runApp(
-    DriverPortalApp(authRepository: authRepository, initialRoute: initialRoute),
+    DriverPortalApp(
+      authRepository: authRepository,
+      themeRepository: themeRepository,
+      initialRoute: initialRoute,
+      initialThemeMode: initialThemeMode,
+    ),
   );
 }
 
@@ -63,6 +73,10 @@ class DriverPortalApp extends StatelessWidget {
   /// Route shown at launch, resolved from the persisted session by [main].
   final String initialRoute;
 
+  /// Theme mode for the first [MaterialApp] frame. Production [main] loads this
+  /// from [ThemeRepository] before [runApp]; tests pass an explicit seed.
+  final ThemeMode initialThemeMode;
+
   const DriverPortalApp({
     super.key,
     this.locale,
@@ -72,6 +86,7 @@ class DriverPortalApp extends StatelessWidget {
     this.networkMonitor,
     this.internetReachability,
     this.initialRoute = AppRoute.login,
+    this.initialThemeMode = ThemeMode.light,
   });
 
   @override
@@ -104,9 +119,10 @@ class DriverPortalApp extends StatelessWidget {
                                 ..add(const LocaleStarted()),
                         ),
                         BlocProvider(
-                          create: (context) =>
-                              ThemeBloc(context.read<ThemeRepository>())
-                                ..add(const ThemeStarted()),
+                          create: (context) => ThemeBloc(
+                            context.read<ThemeRepository>(),
+                            initialMode: initialThemeMode,
+                          ),
                         ),
                         BlocProvider(
                           create: (context) => ConnectivityBloc(

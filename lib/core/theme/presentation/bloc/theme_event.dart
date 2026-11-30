@@ -8,10 +8,6 @@ sealed class ThemeEvent extends Equatable {
   List<Object?> get props => [];
 }
 
-final class ThemeStarted extends ThemeEvent {
-  const ThemeStarted();
-}
-
 final class ThemeModeSelected extends ThemeEvent {
   final ThemeMode mode;
 
