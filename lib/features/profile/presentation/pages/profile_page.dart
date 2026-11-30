@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -19,6 +20,10 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../approvals/presentation/bloc/approvals_bloc.dart';
 import '../../../approvals/presentation/bloc/approvals_event.dart';
 import '../../../approvals/presentation/bloc/approvals_state.dart';
+import '../../../driver_photo/presentation/driver_mark.dart';
+import '../../../driver_photo/presentation/driver_photo_cubit.dart';
+import '../../../driver_photo/presentation/driver_photo_sheet.dart';
+import '../../../driver_photo/presentation/driver_photo_viewer.dart';
 import '../../../home/domain/entities/driver.dart';
 import '../../../home/domain/entities/financial_summary.dart';
 import '../../../home/presentation/amount_format.dart';
@@ -502,7 +507,35 @@ class _Header extends StatelessWidget {
                       children: [
                         Row(
                           children: [
-                            _InitialsTile(initials),
+                            BlocBuilder<DriverPhotoCubit, DriverPhotoState>(
+                              builder: (context, photoState) {
+                                final photo = photoState.photo;
+                                return DriverMark.profile(
+                                  markKey: const Key('profile-avatar'),
+                                  initials: initials,
+                                  photo: photo,
+                                  saving: photoState.saving,
+                                  semanticLabel: l10n.profileChangePhoto,
+                                  longPressHint: photo == null
+                                      ? null
+                                      : l10n.profileViewPhotoHint,
+                                  onPressed: kIsWeb
+                                      ? null
+                                      : () => showDriverPhotoSheet(context),
+                                  // Non-null long-press when photo is absent
+                                  // consumes the gesture so Material does not
+                                  // fall through to onTap / open the sheet.
+                                  onLongPress: kIsWeb
+                                      ? null
+                                      : photo == null
+                                      ? () {}
+                                      : () => showDriverPhotoViewer(
+                                          context,
+                                          image: photo,
+                                        ),
+                                );
+                              },
+                            ),
                             const SizedBox(width: 16),
                             Expanded(
                               child: Text(
@@ -587,40 +620,6 @@ class _LanyardSlot extends StatelessWidget {
               palette.ground,
             ],
             stops: const [0, 0.45],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _InitialsTile extends StatelessWidget {
-  final String initials;
-
-  const _InitialsTile(this.initials);
-
-  @override
-  Widget build(BuildContext context) {
-    final palette = AppPalette.of(context);
-    return ExcludeSemantics(
-      child: Container(
-        key: const Key('profile-avatar'),
-        width: 64,
-        height: 64,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: palette.mark,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Padding(
-            padding: const EdgeInsets.all(8),
-            child: Text(
-              initials,
-              maxLines: 1,
-              style: AppTextStyles.title.copyWith(color: palette.onMark),
-            ),
           ),
         ),
       ),

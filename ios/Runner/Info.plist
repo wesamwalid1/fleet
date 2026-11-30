@@ -48,9 +48,9 @@
 			</dict>
 		</dict>
 		<key>NSCameraUsageDescription</key>
-		<string>Camera access is used to attach expense photos.</string>
+		<string>Camera access is used to attach expense photos and set a profile photo.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Photo library access is used to attach expense images.</string>
+		<string>Photo library access is used to attach expense images and choose a profile photo.</string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>

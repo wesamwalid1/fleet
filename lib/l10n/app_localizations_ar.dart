@@ -1257,6 +1257,39 @@ class AppLocalizationsAr extends AppLocalizations {
   String get debugNotificationBody => 'اضغط لفتح هذا السجل في سجل الحركات.';
 
   @override
+  String get profileChangePhoto => 'تغيير صورة الملف الشخصي';
+
+  @override
+  String get profileTakePhoto => 'التقاط صورة';
+
+  @override
+  String get profileChooseGallery => 'اختيار من المعرض';
+
+  @override
+  String get profileRemovePhoto => 'إزالة الصورة';
+
+  @override
+  String get profilePhotoFailed => 'تعذر تحديث صورة الملف الشخصي.';
+
+  @override
+  String get profileViewPhoto => 'عرض الصورة الحالية';
+
+  @override
+  String get profileViewPhotoHint => 'اضغط مطولاً لعرض الصورة الحالية';
+
+  @override
+  String get profileClosePhotoViewer => 'إغلاق الصورة';
+
+  @override
+  String get profileCropTitle => 'قص الصورة';
+
+  @override
+  String get profileCropConfirm => 'استخدام الصورة';
+
+  @override
+  String get profileCropCancel => 'إلغاء';
+
+  @override
   String get offlineBannerTitle => 'أنت غير متصل';
 
   @override

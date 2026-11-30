@@ -2318,6 +2318,72 @@ abstract class AppLocalizations {
   /// **'Tap to open this record in History.'**
   String get debugNotificationBody;
 
+  /// No description provided for @profileChangePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile photo'**
+  String get profileChangePhoto;
+
+  /// No description provided for @profileTakePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Take photo'**
+  String get profileTakePhoto;
+
+  /// No description provided for @profileChooseGallery.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose from gallery'**
+  String get profileChooseGallery;
+
+  /// No description provided for @profileRemovePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove photo'**
+  String get profileRemovePhoto;
+
+  /// No description provided for @profilePhotoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t update the profile photo.'**
+  String get profilePhotoFailed;
+
+  /// No description provided for @profileViewPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'View current photo'**
+  String get profileViewPhoto;
+
+  /// No description provided for @profileViewPhotoHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Double tap and hold to view the current photo'**
+  String get profileViewPhotoHint;
+
+  /// No description provided for @profileClosePhotoViewer.
+  ///
+  /// In en, this message translates to:
+  /// **'Close photo'**
+  String get profileClosePhotoViewer;
+
+  /// No description provided for @profileCropTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Crop photo'**
+  String get profileCropTitle;
+
+  /// No description provided for @profileCropConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Use photo'**
+  String get profileCropConfirm;
+
+  /// No description provided for @profileCropCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get profileCropCancel;
+
   /// No description provided for @offlineBannerTitle.
   ///
   /// In en, this message translates to:

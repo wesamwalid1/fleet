@@ -16,6 +16,8 @@ import '../../../../core/widgets/section_title.dart';
 import '../../../../core/widgets/status_badge.dart';
 import '../../../../core/widgets/text_link.dart';
 import '../../../../core/widgets/type_avatar.dart';
+import '../../../driver_photo/presentation/driver_mark.dart';
+import '../../../driver_photo/presentation/driver_photo_cubit.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../approvals/domain/entities/approval_item.dart';
 import '../../../approvals/domain/latest_pending_approvals.dart';
@@ -472,38 +474,16 @@ class _HomeHeader extends StatelessWidget {
       padding: const EdgeInsetsDirectional.fromSTEB(20, 12, 12, 0),
       child: Row(
         children: [
-          Semantics(
-            button: true,
-            label: l10n.navProfile,
-            child: InkResponse(
-              key: const Key('home-avatar'),
-              onTap: onProfile,
-              radius: 26,
-              child: Container(
-                width: 46,
-                height: 46,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: palette.surface,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: palette.hairline, width: 1.5),
-                ),
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  child: Padding(
-                    padding: const EdgeInsets.all(6),
-                    child: Text(
-                      initials,
-                      maxLines: 1,
-                      style: AppTextStyles.bodyLarge.copyWith(
-                        color: palette.title,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+          BlocBuilder<DriverPhotoCubit, DriverPhotoState>(
+            builder: (context, photoState) {
+              return DriverMark.home(
+                markKey: const Key('home-avatar'),
+                initials: initials,
+                photo: photoState.photo,
+                semanticLabel: l10n.navProfile,
+                onPressed: onProfile,
+              );
+            },
           ),
           const SizedBox(width: 12),
           Expanded(

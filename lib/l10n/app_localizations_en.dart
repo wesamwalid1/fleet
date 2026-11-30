@@ -1267,6 +1267,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get debugNotificationBody => 'Tap to open this record in History.';
 
   @override
+  String get profileChangePhoto => 'Change profile photo';
+
+  @override
+  String get profileTakePhoto => 'Take photo';
+
+  @override
+  String get profileChooseGallery => 'Choose from gallery';
+
+  @override
+  String get profileRemovePhoto => 'Remove photo';
+
+  @override
+  String get profilePhotoFailed => 'Couldn\'t update the profile photo.';
+
+  @override
+  String get profileViewPhoto => 'View current photo';
+
+  @override
+  String get profileViewPhotoHint =>
+      'Double tap and hold to view the current photo';
+
+  @override
+  String get profileClosePhotoViewer => 'Close photo';
+
+  @override
+  String get profileCropTitle => 'Crop photo';
+
+  @override
+  String get profileCropConfirm => 'Use photo';
+
+  @override
+  String get profileCropCancel => 'Cancel';
+
+  @override
   String get offlineBannerTitle => 'You\'re offline';
 
   @override

@@ -46,6 +46,12 @@ dependencies:
   shared_preferences: ^2.5.6
   connectivity_plus: ^7.3.2
   http: ^1.6.0
+  path_provider: ^2.1.6
+  path: ^1.9.1
+  # Already used in tests; promoted so profile photos can be decoded,
+  # orientation-baked, resized, and re-encoded as JPEG without EXIF/GPS.
+  image: ^4.13.1
+  crop_your_image: 2.0.1
 
 dev_dependencies:
   flutter_test:

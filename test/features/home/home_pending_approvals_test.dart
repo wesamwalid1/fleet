@@ -32,6 +32,8 @@ import 'package:driver_portal_app/features/home/domain/summarize_transactions.da
 import 'package:driver_portal_app/features/home/domain/usecases/get_current_driver.dart';
 import 'package:driver_portal_app/features/home/domain/usecases/get_financial_summary.dart';
 import 'package:driver_portal_app/features/home/domain/usecases/watch_finance_changes.dart';
+import 'package:driver_portal_app/features/driver_photo/data/noop_driver_photo_picker.dart';
+import 'package:driver_portal_app/features/driver_photo/presentation/driver_photo_cubit.dart';
 import 'package:driver_portal_app/features/home/presentation/bloc/home_bloc.dart';
 import 'package:driver_portal_app/features/home/presentation/finance_visibility_cubit.dart';
 import 'package:driver_portal_app/features/home/presentation/bloc/home_event.dart';
@@ -50,6 +52,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../support/fake_connectivity.dart';
+import '../../support/fake_driver_photo.dart';
 import '../../support/reveal_finance.dart';
 
 void main() {
@@ -425,6 +428,13 @@ Future<void> _pumpGatedApprove(
             child: MultiBlocProvider(
             providers: [
               BlocProvider(create: (_) => FinanceVisibilityCubit()),
+              BlocProvider(
+                create: (_) => DriverPhotoCubit(
+                  driverId: MockCashLedger.senderId,
+                  repository: FakeDriverPhotoRepository(),
+                  picker: const NoopDriverPhotoPicker(),
+                )..load(),
+              ),
               BlocProvider(
                 create: (context) => HomeBloc(
                   GetCurrentDriver(context.read<DriverRepository>()),
