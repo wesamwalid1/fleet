@@ -4,9 +4,9 @@ import 'package:driver_portal_app/core/theme/app_surfaces.dart';
 import 'package:driver_portal_app/core/theme/app_text_styles.dart';
 import 'package:flutter/material.dart';
 
-/// The ticket's stub: the route mark, the product name, and the issue date as
-/// a tabular field at the stub's end. When both cannot share one line, the
-/// date moves under the name.
+/// The ticket's stub: the D2 Ticket Notch mark, the product name, and the
+/// issue date as a tabular field at the stub's end. When both cannot share
+/// one line, the date moves under the name.
 class LoginHeader extends StatelessWidget {
   final String title;
 
@@ -101,10 +101,7 @@ class LoginHeader extends StatelessWidget {
             ExcludeSemantics(
               child: CustomPaint(
                 size: const Size.square(_markSize),
-                painter: _RouteMarkPainter(
-                  tile: palette.mark,
-                  ink: palette.onMark,
-                ),
+                painter: _TicketNotchMarkPainter(color: palette.mark),
               ),
             ),
             const SizedBox(width: _markGap),
@@ -127,37 +124,33 @@ class LoginHeader extends StatelessWidget {
   }
 }
 
-/// A route from an origin dot to a destination ring on a rounded tile.
-class _RouteMarkPainter extends CustomPainter {
-  final Color tile;
-  final Color ink;
+/// D2 Ticket Notch mark. Geometry matches
+/// `branding/source/d2-ticket-notch` (viewBox 1024) and the production
+/// launcher/splash Draw-D2 path: rounded ticket body with a right-edge
+/// perforation hole.
+class _TicketNotchMarkPainter extends CustomPainter {
+  final Color color;
 
-  const _RouteMarkPainter({required this.tile, required this.ink});
+  const _TicketNotchMarkPainter({required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
-    final s = size.width / 40;
-    canvas.drawRRect(
-      RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(12 * s)),
-      Paint()..color = tile,
+    final s = size.width / 1024;
+    final body = RRect.fromRectAndRadius(
+      Rect.fromLTWH(160 * s, 232 * s, 704 * s, 560 * s),
+      Radius.circular(88 * s),
     );
-    final line = Paint()
-      ..color = ink
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 2.2 * s
-      ..strokeCap = StrokeCap.round;
-    final route = Path()
-      ..moveTo(12 * s, 14 * s)
-      ..lineTo(21 * s, 14 * s)
-      ..quadraticBezierTo(27 * s, 14 * s, 27 * s, 20 * s)
-      ..lineTo(27 * s, 23.5 * s);
-    canvas.drawPath(route, line);
-    canvas.drawCircle(Offset(12 * s, 14 * s), 3.4 * s, Paint()..color = ink);
-    canvas.drawCircle(Offset(27 * s, 27 * s), 3.4 * s, line);
+    final path = Path()..addRRect(body);
+    final hole = Path()
+      ..addOval(
+        Rect.fromCircle(center: Offset(864 * s, 512 * s), radius: 78 * s),
+      );
+    final mark = Path.combine(PathOperation.difference, path, hole);
+    canvas.drawPath(mark, Paint()..color = color);
   }
 
   @override
-  bool shouldRepaint(_RouteMarkPainter oldDelegate) {
-    return oldDelegate.tile != tile || oldDelegate.ink != ink;
+  bool shouldRepaint(_TicketNotchMarkPainter oldDelegate) {
+    return oldDelegate.color != color;
   }
 }
